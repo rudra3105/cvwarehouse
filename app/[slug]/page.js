@@ -10,11 +10,20 @@ import Templates from "@/components/Templates";
 import HrSearch from "@/components/HrSearch";
 
 export const dynamic = "force-dynamic";
+// "about.html" style addresses: the extension must match the one set on the page.
+async function findCms(raw) {
+  const m = /^(.+)\.(html?|php|aspx?)$/i.exec(raw);
+  const c = await one("SELECT * FROM cms_pages WHERE slug=$1", [m ? m[1] : raw]);
+  if (!c) return null;
+  const ext = (c.ext || "").replace(/^\./, "").toLowerCase();
+  if (m ? m[2].toLowerCase() !== ext : false) return null;
+  return c;
+}
 export async function generateMetadata({ params }) {
+  const c = await findCms(params.slug);
+  if (c) return c.active ? { title: c.meta_title || c.title, ...(c.meta_desc ? { description: c.meta_desc } : {}) } : {};
   const p = pages[params.slug] || legal[params.slug];
-  if (p) return { title: p.title, description: p.lead };
-  const c = await one("SELECT title,meta_title,meta_desc FROM cms_pages WHERE slug=$1 AND active", [params.slug]);
-  return c ? { title: c.meta_title || c.title, ...(c.meta_desc ? { description: c.meta_desc } : {}) } : {};
+  return p ? { title: p.title, description: p.lead } : {};
 }
 
 function Facts({ facts }) {
@@ -38,8 +47,9 @@ function Legal({ p }) {
 }
 
 export default async function Page({ params }) {
+  const c = await findCms(params.slug);
+  if (c) { if (!c.active) notFound(); return <CmsPage p={c} />; }
   if (legal[params.slug]) return <Legal p={legal[params.slug]} />;
-  if (!pages[params.slug]) { const c = await one("SELECT * FROM cms_pages WHERE slug=$1 AND active", [params.slug]); if (c) return <CmsPage p={c} />; }
   const p = pages[params.slug];
   if (!p) notFound();
   const cta = p.cta?.href?.startsWith("WA:") ? { ...p.cta, href: waLink(p.cta.href.slice(3)), ext: true } : p.cta;

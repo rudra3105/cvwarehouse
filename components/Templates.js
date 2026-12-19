@@ -17,7 +17,7 @@ function Mini({ l = 0, c = "0878B8" }) {
   else n = <><rect x="8" y="8" width="20" height="20" fill={k} />{L(34, 12, 44, "#444")}{L(34, 20, 30, k)}<rect x="8" y="36" width="84" height="22" fill="#F0F2F5" />{body(8, 84, 68)}</>;
   return <svg viewBox="0 0 100 140" className="mini" aria-hidden="true"><rect width="100" height="140" fill="#fff" />{n}</svg>;
 }
- [["clean", "البسيط"], ["modern", "العصري"], ["premium", "مدفوعة"]];
+const TABS = [["clean", "البسيط"], ["modern", "العصري"], ["premium", "مدفوعة"]];
 export default function Templates() {
   const [list, setList] = useState([]); const [t, setT] = useState("clean"); const [msg, setMsg] = useState(""); const [lay, setLay] = useState(-1);
   useEffect(() => { fetch("/api/templates").then((r) => r.json()).then(setList).catch(() => {}); }, []);

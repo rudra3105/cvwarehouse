@@ -51,3 +51,6 @@ respecting each user's daily limit. Employers receive the normal application e-m
 - Access: admins, anyone who bought an AutoPilot plan, or everyone when you switch on **Admin → Extensions → AutoPilot → Free access**.
 
 **Signature templates** — 90 premium Word templates (9 layouts × 10 colour palettes) are seeded automatically and unlocked by the single product `template-signature` (180 AED by default; change its price under Products). Admins download any template free.
+
+## Pages tree — every page editable
+On first visit, *Admin → Website → Pages* imports all built-in pages (services, About, Privacy, Terms…) into the editable tree. Right-click a page for: Edit the page, Page Settings, Edit the HTML code, Set as Default Page, Deactivate, Set Custom Extension (e.g. `/about.html`), and Delete / Reset to default (built-in pages return to their original design). Dynamic parts (pricing cards, plans, templates gallery, HR search) are kept as blocks: `<div data-block="plans"></div>`. Functional pages (shop, jobs, tools) are edited via Texts & Titles.
