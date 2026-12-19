@@ -8,13 +8,13 @@ export default function LeadForm({ plan = "", topic = "" }) {
   async function submit(e) {
     e.preventDefault();
     setState({ s: "loading", m: "" });
-    const fd = new FormData(e.currentTarget);
+    const form = e.currentTarget; const fd = new FormData(form);
     try {
       const res = await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(fd)) });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || "حدث خطأ");
       setState({ s: "ok", m: "وصلنا طلبك! سيتواصل معك أحد المستشارين قريباً." });
-      e.currentTarget.reset();
+      form.reset();
     } catch (err) {
       setState({ s: "err", m: err.message || "تعذّر الإرسال، حاول مرة أخرى." });
     }

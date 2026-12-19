@@ -4,20 +4,33 @@ import Roi from "@/components/Roi";
 import Dashboard from "@/components/Dashboard";
 import Count from "@/components/Count";
 import { Testimonials } from "@/components/Extras";
+import HomeSlider from "@/components/HomeSlider";
+import PostCard from "@/components/PostCard";
+import { q, one } from "@/lib/db";
+import { siteData, T } from "@/lib/site";
+import { CmsPage } from "@/components/CmsPage";
 import { sectors, compareRoutes, comparison, plans, services, homeFaqs, homeSteps, guarantees, waLink } from "@/lib/content";
 
-export default function Home() {
+export async function generateMetadata() {
+  const site = await siteData().catch(() => ({})); const t = T(site, "seo.home", ""), d = T(site, "seo.home.desc", "");
+  return { ...(t ? { title: { absolute: t } } : {}), ...(d ? { description: d } : {}) };
+}
+const Hl = ({ text }) => text.split(/\[\[(.+?)\]\]/).map((x, i) => (i % 2 ? <em key={i}>{x}</em> : x));
+export default async function Home() {
+  const def = await one("SELECT * FROM cms_pages WHERE is_default AND active").catch(() => null);
+  if (def) return <CmsPage p={def} />;
+  const [site, slides, posts] = await Promise.all([siteData().catch(() => ({})), q("SELECT * FROM slides WHERE active ORDER BY sort,id").catch(() => []), q("SELECT type,title,slug,excerpt,image,tags,published_at FROM posts WHERE status='published' AND published_at<=now() ORDER BY published_at DESC LIMIT 3").catch(() => [])]);
   return (
     <>
       <section className="hero">
         <div className="wrap grid">
           <div>
-            <span className="over h-in">الإمارات · السعودية · قطر</span>
-            <h1 className="h-in" style={{ "--d": ".1s" }}>تقديمات وظيفية <em>مؤتمتة</em> بالكامل</h1>
-            <p className="lead h-in" style={{ "--d": ".2s" }}>ارفع سيرتك الذاتية مرة واحدة، ويتولّى المحرّك التقديم يومياً على أكثر من 30 موقع توظيف خليجي — ويراجع مستشارون بشريون ملفّك قبل أي إرسال.</p>
+            <span className="over h-in">{T(site, "home.over", "الإمارات · السعودية · قطر")}</span>
+            <h1 className="h-in" style={{ "--d": ".1s" }}><Hl text={T(site, "home.title", "تقديمات وظيفية [[مؤتمتة]] بالكامل")} /></h1>
+            <p className="lead h-in" style={{ "--d": ".2s" }}>{T(site, "home.lead", "ارفع سيرتك الذاتية مرة واحدة، ويتولّى المحرّك التقديم يومياً على أكثر من 30 موقع توظيف خليجي — ويراجع مستشارون بشريون ملفّك قبل أي إرسال.")}</p>
             <div className="cta h-in" style={{ "--d": ".3s" }}>
-              <Link href="/pricing" className="btn">اختر باقتك</Link>
-              <a href={waLink()} target="_blank" rel="noopener noreferrer" className="btn ghost">تحدّث مع خبير مهني</a>
+              <Link href="/pricing" className="btn">{T(site, "home.cta1", "اختر باقتك")}</Link>
+              <a href={waLink()} target="_blank" rel="noopener noreferrer" className="btn ghost">{T(site, "home.cta2", "تحدّث مع خبير مهني")}</a>
             </div>
             <div className="trust h-in" style={{ "--d": ".4s" }}><span>مراجعة بشرية لكل ملف</span><span>كاتب معتمد CPRW</span><span>اتصال آمن SSL</span></div>
           </div>
@@ -26,6 +39,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <HomeSlider slides={slides} />
 
       <section className="stats">
         <div className="wrap g4">
@@ -154,6 +169,8 @@ export default function Home() {
           <div className="faq">{homeFaqs.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
         </div>
       </section>
+
+      {posts.length > 0 && <section className="sec alt"><div className="wrap"><div className="head"><span className="eyebrow">جديدنا</span><h2 className="h2">من المدوّنة والأخبار</h2></div><div className="posts">{posts.map((p) => <PostCard key={p.type + p.slug} p={p} />)}</div></div></section>}
 
       <section className="close">
         <div className="wrap">

@@ -31,7 +31,10 @@ export async function POST(req, { params }) {
       const needCode = await mailEnabled();
       const code = needCode ? String(crypto.randomInt(100000, 999999)) : "";
       const ref = cookies().get("cvw_ref")?.value || "";
+      const defs = await q("SELECT id,label,required FROM fields WHERE scope=$1 AND active", [role]); const meta = {};
+      for (const f of defs) { const v = String(b.meta?.[f.id] ?? "").trim().slice(0, 500); if (f.required && !v) return bad(`الحقل مطلوب: ${f.label}`); if (v) meta[f.id] = v; }
       const u = await createUser({ email, name: b.name.trim(), phone: String(b.phone || ""), role, password: b.password, sector: String(b.sector || ""), org: String(b.org || ""), active: !needCode, code, referredBy: /^[A-Z0-9]{6,10}$/.test(ref) ? ref : "" });
+      await q("UPDATE users SET meta=$2 WHERE id=$1", [u.id, JSON.stringify(meta)]);
       if (needCode) { await sendMail({ to: email, subject: "رمز تفعيل حسابك", html: `<p>رمز التفعيل: <b style="font-size:1.4em">${code}</b></p>` }); return NextResponse.json({ ok: true, activate: true }); }
       await startSession(u.id);
       return NextResponse.json({ ok: true });
@@ -45,9 +48,11 @@ export async function POST(req, { params }) {
     }
     case "login": {
       const u = await one("SELECT * FROM users WHERE email=$1", [email]);
-      if (!u || !checkPassword(String(b.password || ""), u.pw_hash)) return bad("بيانات الدخول غير صحيحة", 401);
+      const ua = (headers().get("user-agent") || "").slice(0, 200);
+      if (!u || !checkPassword(String(b.password || ""), u.pw_hash)) { await q("INSERT INTO logins(email,ok,role,ip,ua) VALUES($1,FALSE,$2,$3,$4)", [email.slice(0, 120), u?.role || "", ip.slice(0, 60), ua]); return bad("بيانات الدخول غير صحيحة", 401); }
       if (!u.active) return NextResponse.json({ error: "الحساب غير مفعّل. أدخل رمز التفعيل المرسل إلى بريدك.", activate: true }, { status: 403 });
       await startSession(u.id);
+      await q("UPDATE users SET last_login=now() WHERE id=$1", [u.id]); await q("INSERT INTO logins(email,ok,role,ip,ua) VALUES($1,TRUE,$2,$3,$4)", [email.slice(0, 120), u.role, ip.slice(0, 60), ua]);
       return NextResponse.json({ ok: true, role: u.role });
     }
     case "logout": endSession(); return NextResponse.json({ ok: true });

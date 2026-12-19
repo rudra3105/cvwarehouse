@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { one } from "@/lib/db";
+import { CmsPage } from "@/components/CmsPage";
 import { notFound } from "next/navigation";
 import { pages, legal } from "@/lib/pages";
 import { plans, waLink } from "@/lib/content";
@@ -7,13 +9,12 @@ import Price from "@/components/Price";
 import Templates from "@/components/Templates";
 import HrSearch from "@/components/HrSearch";
 
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return [...Object.keys(pages), ...Object.keys(legal)].map((slug) => ({ slug }));
-}
-export function generateMetadata({ params }) {
+export const dynamic = "force-dynamic";
+export async function generateMetadata({ params }) {
   const p = pages[params.slug] || legal[params.slug];
-  return p ? { title: p.title, description: p.lead } : {};
+  if (p) return { title: p.title, description: p.lead };
+  const c = await one("SELECT title,meta_title,meta_desc FROM cms_pages WHERE slug=$1 AND active", [params.slug]);
+  return c ? { title: c.meta_title || c.title, ...(c.meta_desc ? { description: c.meta_desc } : {}) } : {};
 }
 
 function Facts({ facts }) {
@@ -36,8 +37,9 @@ function Legal({ p }) {
   );
 }
 
-export default function Page({ params }) {
+export default async function Page({ params }) {
   if (legal[params.slug]) return <Legal p={legal[params.slug]} />;
+  if (!pages[params.slug]) { const c = await one("SELECT * FROM cms_pages WHERE slug=$1 AND active", [params.slug]); if (c) return <CmsPage p={c} />; }
   const p = pages[params.slug];
   if (!p) notFound();
   const cta = p.cta?.href?.startsWith("WA:") ? { ...p.cta, href: waLink(p.cta.href.slice(3)), ext: true } : p.cta;

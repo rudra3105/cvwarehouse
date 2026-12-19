@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
 import { q, one } from "@/lib/db";
 import { getSetting } from "@/lib/settings";
+import { eraseUser, exportUser } from "@/lib/gdpr";
+import { endSession } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 export async function POST(req) {
   const u = await currentUser(); if (!u) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -14,5 +16,13 @@ export async function POST(req) {
     await q("INSERT INTO reward_claims(user_id,choice) VALUES($1,$2)", [u.id, b.choice === "autopilot" ? "autopilot" : "cvd"]);
     return NextResponse.json({ ok: true });
   }
+  if (b.action === "delete") {
+    if (u.role === "admin") return NextResponse.json({ error: "حساب المدير لا يُحذف من هنا" }, { status: 400 });
+    await eraseUser(u.id); endSession(); return NextResponse.json({ ok: true });
+  }
   return NextResponse.json({ error: "bad" }, { status: 400 });
+}
+export async function GET() {
+  const u = await currentUser(); if (!u) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  return new NextResponse(JSON.stringify(await exportUser(u.id), null, 2), { headers: { "Content-Type": "application/json", "Content-Disposition": 'attachment; filename="my-data.json"' } });
 }

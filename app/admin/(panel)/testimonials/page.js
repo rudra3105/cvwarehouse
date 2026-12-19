@@ -1,9 +1,13 @@
 import { q } from "@/lib/db";
 import { testimonialSave } from "@/lib/admin-actions";
+import { PageHead, Card, Badge, Empty, Icon } from "@/components/admin/ui";
+import { Confirm } from "@/components/admin/client";
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Testimonials" };
 export default async function Page() {
   const rows = await q("SELECT * FROM testimonials ORDER BY id DESC");
-  return (<><h1>آراء العملاء</h1><p className="note">أضف آراء حقيقية فقط بموافقة أصحابها؛ تظهر في الصفحة الرئيسية.</p>
-    <form action={testimonialSave} className="inl"><input type="hidden" name="act" value="add" /><input name="name" placeholder="الاسم" required /><input name="role" placeholder="الوظيفة" /><input name="body" placeholder="النص" required style={{ minWidth: 300 }} /><button className="btn xs clay">إضافة</button></form>
-    <ul className="pts">{rows.map((t) => <li key={t.id}>{t.body}<br /><small>{t.name} {t.role && `— ${t.role}`} {!t.active && "(مخفي)"}</small><form action={testimonialSave} className="inl" style={{ marginTop: 6 }}><input type="hidden" name="id" value={t.id} /><button name="act" value="toggle" className="btn xs ghost">إظهار/إخفاء</button><button name="act" value="delete" className="btn xs ghost">حذف</button></form></li>)}</ul></>);
+  return (<>
+    <PageHead title="Testimonials" sub="Only add real feedback, with the customer's permission. Shown on the home page." />
+    <Card title="Add testimonial"><form action={testimonialSave} className="ax-form"><input type="hidden" name="act" value="add" /><div className="ax-f"><label>Name</label><input type="text" name="name" required className="rtl" /></div><div className="ax-f"><label>Role / company</label><input type="text" name="role" className="rtl" /></div><div className="ax-f full"><label>Text</label><textarea name="body" required className="rtl" /></div><div className="ax-f full"><div><button className="bt g"><Icon n="plus" s={16} />Add</button></div></div></form></Card>
+    <Card flush>{rows.length === 0 ? <Empty title="No testimonials yet" /> : <ul className="ax-list" style={{ padding: "0 20px" }}>{rows.map((t) => <li key={t.id}><div className="rtl"><p>{t.body}</p><small>{t.name}{t.role && ` — ${t.role}`}</small></div><form action={testimonialSave} className="row-a"><input type="hidden" name="id" value={t.id} />{!t.active && <Badge t="hidden" c="y" />}<button name="act" value="toggle" className="bt o sm">{t.active ? "Hide" : "Show"}</button><Confirm name="act" value="delete" msg="Delete?"><Icon n="trash" s={14} /></Confirm></form></li>)}</ul>}</Card></>);
 }

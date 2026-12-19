@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { sectorsList } from "@/lib/jobs";
 
 const NAMES = { google: "Google", facebook: "Facebook", linkedin: "LinkedIn", x: "X" };
 async function call(action, body) {
@@ -39,7 +38,12 @@ export function SignIn({ next, providers = [], error }) {
   );
 }
 
-export function Register({ type, providers = [] }) {
+function Extra({ f }) {
+  const n = "f_" + f.id, opts = String(f.options || "").split("\n").map((x) => x.trim()).filter(Boolean);
+  const inp = f.kind === "textarea" ? <textarea name={n} required={f.required} rows={3} /> : f.kind === "select" ? <select name={n} required={f.required}><option value="">—</option>{opts.map((o) => <option key={o}>{o}</option>)}</select> : <input name={n} required={f.required} type={["number", "date", "url"].includes(f.kind) ? f.kind : "text"} dir={["number", "date", "url"].includes(f.kind) ? "ltr" : undefined} />;
+  return <label>{f.label}{f.required ? " *" : ""}{inp}</label>;
+}
+export function Register({ type, providers = [], cats = [], fields = [] }) {
   const [t, setT] = useState(type === "employer" ? "employer" : "candidate");
   const [m, setM] = useState(""); const [busy, setBusy] = useState(false); const [act, setAct] = useState("");
   if (act) return <Activate email={act} />;
@@ -49,7 +53,7 @@ export function Register({ type, providers = [] }) {
       if (!d.terms) return setM("يجب الموافقة على الشروط والخصوصية");
       if (d.password !== d.password2) return setM("كلمتا المرور غير متطابقتين");
       setBusy(true);
-      try { const j = await call("register", { ...d, name: `${d.first} ${d.last}`, type: t }); if (j.activate) setAct(d.email); else window.location.href = "/account"; } catch (x) { setM(x.message); } finally { setBusy(false); }
+      try { const meta = {}; for (const [k, v] of Object.entries(d)) if (k.startsWith("f_")) meta[k.slice(2)] = v; const j = await call("register", { ...d, name: `${d.first} ${d.last}`, type: t, meta }); if (j.activate) setAct(d.email); else window.location.href = "/account"; } catch (x) { setM(x.message); } finally { setBusy(false); }
     }}>
       <h2>إنشاء حساب</h2>
       {type === "affiliate" && <p className="note">سجّل حساباً لتحصل على رابط الإحالة (عمولة 25%) في لوحتك.</p>}
@@ -58,7 +62,8 @@ export function Register({ type, providers = [] }) {
       <div className="row"><label>الاسم الأول<input name="first" required /></label><label>اسم العائلة<input name="last" required /></label></div>
       <div className="row"><label>البريد الإلكتروني<input name="email" type="email" required dir="ltr" /></label><label>الهاتف<input name="phone" type="tel" dir="ltr" required /></label></div>
       <div className="row"><label>كلمة المرور (8+ أحرف)<input name="password" type="password" required minLength={8} dir="ltr" autoComplete="new-password" /></label><label>تأكيد كلمة المرور<input name="password2" type="password" required dir="ltr" autoComplete="new-password" /></label></div>
-      <div className="row"><label>القطاع<select name="sector">{sectorsList.map((s) => <option key={s}>{s}</option>)}</select></label>{t === "employer" && <label>اسم المنظمة<input name="org" required /></label>}</div>
+      <div className="row"><label>القطاع<select name="sector">{cats.map((s) => <option key={s}>{s}</option>)}</select></label>{t === "employer" && <label>اسم المنظمة<input name="org" required /></label>}</div>
+      {fields.filter((f) => f.scope === t).length > 0 && <div className="row">{fields.filter((f) => f.scope === t).map((f) => <Extra key={f.id + t} f={f} />)}</div>}
       <label className="chk"><input type="checkbox" name="terms" /><span>أوافق على <Link href="/terms" style={{ color: "var(--blue)" }}>الشروط</Link> و<Link href="/privacy" style={{ color: "var(--blue)" }}>سياسة الخصوصية</Link></span></label>
       <input className="hp" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <button className="btn clay" disabled={busy}>{busy ? "…" : "أنشئ الحساب"}</button>

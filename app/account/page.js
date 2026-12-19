@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { q, one } from "@/lib/db";
 import { getSetting } from "@/lib/settings";
 import { Profile, Logout, ClaimReward } from "@/components/AccountBits";
+import { PrivacyBits } from "@/components/PublicForms";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "حسابي", robots: { index: false } };
 const WS = { new: "جديد", in_progress: "قيد التنفيذ", delivered: "تم التسليم" };
@@ -31,10 +32,11 @@ export default async function Page() {
       <section className="phead"><div className="wrap"><h1>أهلاً {u.name || u.email}</h1><p>{u.email} · {u.role === "employer" ? "صاحب عمل" : "باحث عن عمل"}</p><div style={{ display: "flex", gap: ".6rem", marginTop: "1rem", flexWrap: "wrap" }}>{u.role === "admin" && <Link className="btn sm" href="/admin">لوحة الإدارة</Link>}{(u.role === "employer" || u.role === "admin") && <Link className="btn sm" href="/account/jobs">وظائفي والمتقدمون</Link>}<Link className="btn sm ghost" href="/pricing">اطلب خدمة</Link><Logout /></div></div></section>
       <section className="sec"><div className="wrap acc">
         <div>
+          {u.role !== "employer" && <p className="doc"><Link className="btn clay" href="/account/autopilot">AutoPilot — تقديم آلي على الوظائف</Link></p>}
           <h2 className="h2" style={{ fontSize: "1.4rem" }}>طلباتي</h2>
           {orders.length === 0 ? <p className="note">لا طلبات بعد. <Link href="/pricing" style={{ color: "var(--blue)" }}>تصفّح الباقات</Link></p> : (
             <div className="tscroll"><table className="tbl full"><thead><tr><th>#</th><th>الخدمة</th><th>المبلغ</th><th>الدفع</th><th>التنفيذ</th><th>الملفات</th></tr></thead><tbody>
-              {orders.map((o) => (<tr key={o.id}><td className="num">{o.id}</td><td>{o.title}</td><td className="num">{Number(o.amount_aed) - Number(o.discount_aed)} AED</td><td>{ST[o.status] || o.status}</td><td>{o.status === "paid" ? WS[o.work_status] || o.work_status : "—"}</td><td>{files.filter((f) => f.order_id === o.id).map((f) => <a key={f.id} href={`/api/files/${f.id}`} style={{ color: "var(--blue)", display: "block" }}>{f.name}</a>)}</td></tr>))}
+              {orders.map((o) => (<tr key={o.id}><td className="num">{o.id}</td><td>{o.title}</td><td className="num">{Number(o.amount_aed) - Number(o.discount_aed)} AED</td><td>{ST[o.status] || o.status}</td><td>{o.status === "paid" ? WS[o.work_status] || o.work_status : "—"}</td><td>{o.status === "paid" && <a href={`/invoice/${o.id}`} style={{ color: "var(--blue)", display: "block" }} target="_blank">الفاتورة</a>}{files.filter((f) => f.order_id === o.id).map((f) => <a key={f.id} href={`/api/files/${f.id}`} style={{ color: "var(--blue)", display: "block" }}>{f.name}</a>)}</td></tr>))}
             </tbody></table></div>)}
 
           {camps.length > 0 && (<><h2 className="h2" style={{ fontSize: "1.4rem", marginTop: "2rem" }}>حملات AutoPilot</h2>
@@ -53,7 +55,7 @@ export default async function Page() {
             {claim.map((c) => <p className="note" key={c.id}>طلب مكافأة ({c.choice === "cvd" ? "توزيع سيرة" : "شهر AutoPilot"}): {c.status === "approved" ? <>تمت الموافقة، رمز الخصم 100%: <b dir="ltr">{c.coupon}</b></> : "قيد المراجعة"}</p>)}
             <p className="note">تُدفع العمولة بعد اعتماد الإدارة. الإحالة الذاتية لا تُحتسب.</p></div>
         </div>
-        <aside><h2 className="h2" style={{ fontSize: "1.4rem" }}>ملفي</h2><Profile u={u} /></aside>
+        <aside><h2 className="h2" style={{ fontSize: "1.4rem" }}>ملفي</h2><Profile u={u} />{u.role !== "admin" && <PrivacyBits />}</aside>
       </div></section>
     </>
   );

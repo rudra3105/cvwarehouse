@@ -6,7 +6,7 @@ export async function GET(req) {
   const u = await currentUser(); if (!u) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const s = new URL(req.url).searchParams;
   const where = [], p = [];
-  const add = (c, v) => { p.push(v); where.push(c.replace("?", "$" + p.length)); };
+  const add = (c, v) => { p.push(v); where.push(c.replaceAll("?", "$" + p.length)); };
   if (s.get("country")) add("country=?", s.get("country"));
   if (s.get("level")) add("level ILIKE ?", s.get("level"));
   if (s.get("q")) add("(title ILIKE ? OR company ILIKE ?)", `%${s.get("q")}%`);
